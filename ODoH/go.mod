@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/miekg/dns v1.1.63
-	github.com/nam348tnh3gp/odoh-go v0.0.3
+	github.com/nam348tnh3gp/odoh-go v1.0.1
 )
 
 require (

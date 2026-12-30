@@ -2,8 +2,8 @@ github.com/jedisct1/go-hpke-compact v0.0.0-20260917221930-f479271ae452 h1:CFx6Ay
 github.com/jedisct1/go-hpke-compact v0.0.0-20260917221930-f479271ae452/go.mod h1:oU4ceiw2iRBZWClwbcoNP6HFk1+JQzDXlK3qJRc8PTE=
 github.com/miekg/dns v1.1.63 h1:8M5aAw6OMZfFXTT7K5V0Eu5YiiL8l7nUAkyN6C9YwaY=
 github.com/miekg/dns v1.1.63/go.mod h1:6NGHfjhpmr5lt3XPLuyfDJi5AXbNIPM9PY6H6sF1Nfs=
-github.com/nam348tnh3gp/odoh-go v0.0.3 h1:xGN4NLVqzSQkBCsljVrdYpqHIXTAa3vWZUiB9JfgbI8=
-github.com/nam348tnh3gp/odoh-go v0.0.3/go.mod h1:htyrFWy4nl4drWMZZyvB1b+Ib63jw96zipcCWuBoUfE=
+github.com/nam348tnh3gp/odoh-go v1.0.1 h1:GpFkTY+8e15CZC11tsG4n6+tVxr5UG3xp5pP7OdoKcU=
+github.com/nam348tnh3gp/odoh-go v1.0.1/go.mod h1:wZJ/ynsjJhS9UIsFd7G5FLemWUaAouX/Zqx6u5iNjBY=
 github.com/powerman/check v1.13.0 h1:/uNADrvWRzsRKCN00LEN/Ph0XMlUmtOhZTw2Qr60nNQ=
 github.com/powerman/check v1.13.0/go.mod h1:h7WkuVUhfVN1yl/F6zm+zbZLeOUtx34+JpMA8aA2vR0=
 golang.org/x/crypto v0.57.0 h1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=
