@@ -106,7 +106,9 @@ func newAuthManager(configPath, defaultUser, defaultPass string, defaultMustChan
 		if cfg.AdminUser != "" {
 			am.username = cfg.AdminUser
 		}
-		if b, err := hex.DecodeString(cfg.PassHashHex); err == nil && len(b) == 32 {
+		// A password that was never changed is only a bootstrap value: use the
+		// current one, so old "admin" configs stop working.
+		if b, err := hex.DecodeString(cfg.PassHashHex); err == nil && len(b) == 32 && !cfg.MustChangePW {
 			copy(am.passHash[:], b)
 			am.mustChangePW = cfg.MustChangePW
 		}
@@ -294,20 +296,39 @@ func (rl *ipRateLimiter) allow(ip string) bool {
 }
 
 func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		parts := strings.Split(xff, ",")
-		if ip := strings.TrimSpace(parts[0]); ip != "" {
-			return ip
+	// Only a header that the platform in front of us overwrites can be trusted.
+	// X-Forwarded-For and X-Real-IP are client-controlled and never read.
+	if h := trustedIPHeader(); h != "" {
+		if ip := net.ParseIP(strings.TrimSpace(r.Header.Get(h))); ip != nil {
+			return ip.String()
 		}
-	}
-	if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
-		return xri
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// trustedIPHeader returns TRUSTED_IP_HEADER, or CF-Connecting-IP on Render,
+// whose Cloudflare edge sets it. Elsewhere the TCP peer address is used.
+func trustedIPHeader() string {
+	if h := strings.TrimSpace(os.Getenv("TRUSTED_IP_HEADER")); h != "" {
+		return h
+	}
+	if os.Getenv("RENDER") == "true" {
+		return "CF-Connecting-IP"
+	}
+	return ""
+}
+
+// randomPassword is used when ADMIN_PASS is not set.
+func randomPassword() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
 // ==================== Proxy Core ====================
@@ -362,7 +383,7 @@ func main() {
 		flagKeyFull   = flag.String("keyfull", env("TLS_KEY", ""), "TLS private key (PEM) for the Proxy listener (alias: -keyfile)")
 		flagKeyFile   = flag.String("keyfile", env("TLS_KEY", ""), "alias of -keyfull")
 		flagAdminUser = flag.String("admin-user", env("ADMIN_USER", "admin"), "dashboard admin username")
-		flagAdminPass = flag.String("admin-pass", env("ADMIN_PASS", ""), "dashboard admin password (default: admin, requires change on first login)")
+		flagAdminPass = flag.String("admin-pass", env("ADMIN_PASS", ""), "dashboard admin password (default: random, printed at startup)")
 		flagRateRPS   = flag.Float64("rate-rps", envFloat("RATE_LIMIT_RPS", 50.0), "max ODoH requests per second per IP")
 		flagRateBurst = flag.Float64("rate-burst", envFloat("RATE_LIMIT_BURST", 100.0), "max ODoH burst size per IP")
 	)
@@ -381,7 +402,9 @@ func main() {
 	initPass := strings.TrimSpace(*flagAdminPass)
 	mustChange := false
 	if initPass == "" {
-		initPass = "admin"
+		if initPass, err = randomPassword(); err != nil {
+			log.Fatalf("generate admin password: %v", err)
+		}
 		mustChange = true
 	}
 
@@ -396,7 +419,10 @@ func main() {
 	go p.qpsLoop()
 	p.logf("info", "ODoH Proxy started; target=%s", target.Redacted())
 	if authMgr.requiresPasswordChange() {
-		p.logf("warn", "Using default credentials (admin/admin) - password change required on first login")
+		if strings.TrimSpace(*flagAdminPass) == "" && authMgr.verify(*flagAdminUser, initPass) {
+			// Process log only, not the dashboard log.
+			log.Printf("[auth] ADMIN_PASS is not set; temporary password for %q: %s", *flagAdminUser, initPass)
+		}
 	}
 
 	odohLimiter := newIPRateLimiter(authMgr.rateRPS, authMgr.rateBurst)
